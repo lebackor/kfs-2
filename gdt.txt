@@ -1,0 +1,44 @@
+La GDT segmente l’espace d’exécution (memoire) et contrôle les privilèges d’exécution,
+mais elle ne protège pas l’accès mémoire en tant que tel (Un jump depuis un code ring 3 sera bloque si l'endroit est definie par la GDT comme ring 0).
+
+Un code ring, c’est simplement :
+
+    du code machine
+
+    exécuté avec un Current Privilege Level (CPL)
+
+Le CPL est :
+
+    stocké implicitement dans le registre CS
+
+    égal au DPL du segment de code actif
+
+DPL = Descriptor Privilege Level (Niveau d'acces necessaire pour acceder a une zone (DPL 0 kernel, DPL 3 user))
+CPL = Current privilege level (Niveau d'acces actuel du programme stocke dans registre CS via les 2 bit de poid faible)
+
+Quand un programme s’exécute :
+
+    le registre CS contient un sélecteur de segment
+
+    les 2 bits de poids faible de ce sélecteur = CPL
+
+    ce CPL est le ring courant du code exécuté
+
+Le CPL ne change que quand le CPU recharge CS.
+
+Quand le code veut :
+
+    charger CS, DS, SS, etc.
+
+    faire un jmp, call, iret
+
+    Le CPU compare :
+
+    CPL (ring courant)
+
+    DPL (ring du segment cible dans la GDT)
+
+    RPL (ring demandé par le sélecteur)
+
+Dans les OS recent il n'y a plus de segmentation de la memoire donc la GDT sert juste a empecher l'user d'executer du code kernel et c'est le paging qui empeche
+la lecture(DS)/ecriture(SS) de la memoire kernel par un utilisateur
