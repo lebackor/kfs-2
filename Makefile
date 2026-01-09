@@ -22,7 +22,7 @@ ASFLAGS = --32
 LDFLAGS = -m elf_i386 -T linker.ld
 
 # Sources / Objets
-SOURCES_C = kernel.c
+SOURCES_C = kernel.c gdt.c
 SOURCES_S = boot.S
 OBJECTS = $(SOURCES_S:.S=.o) $(SOURCES_C:.c=.o)
 

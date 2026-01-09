@@ -3,6 +3,7 @@
 #include <stdarg.h>
 #include "io.h"
 #include "keyboard.h"
+#include "gdt.h"
 
 /* --- Port mapping --- */
 static const uint16_t STATUS_KEYBOARD_PORT = 0x64; // Port status : lire l'état si le bit de status est a 1 -> il y'a une entree clavier a lire sur le port 0x60
@@ -481,6 +482,7 @@ void keyboard_handler() {
 /* --- Main --- */
 void kernel_main(void) {
 	/* Init fonction */
+    init_gdt();
 	terminal_initialize();
 
 

@@ -30,6 +30,33 @@ stack_top:
 .section .text
 /* Rend le mot "_start" visible depuis l'exterieur donc le linker peut y faire reference*/
 .global _start
+.global load_gdt
+
+.type _load_gdt, @function
+/*Une fois la gdt creer on la charge et on dis ou CPU ou elle se trouve*/
+load_gdt:
+    # 1er argument (pointeur vers gdtr) sur la stack : [esp+4]
+    movl 4(%esp), %eax
+
+    # Charge GDTR
+    lgdt (%eax)
+
+    # Recharge les segments data (kernel data selector = 0x10)
+    movw $0x10, %ax
+    movw %ax, %ds
+    movw %ax, %es
+    movw %ax, %fs
+    movw %ax, %gs
+    movw %ax, %ss
+
+    # Far jump pour recharger CS (kernel code selector = 0x08)
+    ljmp $0x08, $.flush
+
+.flush:
+    ret
+
+.size load_gdt, . - load_gdt
+
 /* Indique que _start est une fonction */
 .type _start, @function
 /* Fonction _start */
