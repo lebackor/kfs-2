@@ -1,0 +1,13 @@
+# Dockerfile pour Mac ARM64 (M1/M2/M3)
+# Utilise l'émulation x86_64 pour avoir accès à grub-pc-bin
+FROM --platform=linux/amd64 ubuntu:22.04
+
+# Paquets pour la compilation i386 ET la génération de l'ISO
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    make gcc binutils \
+    xorriso mtools grub-pc-bin grub-common \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+CMD ["/bin/bash"]

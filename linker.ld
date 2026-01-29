@@ -4,6 +4,11 @@ ENTRY(_start)
 /* Organise les sections des different .o dans le binaire final*/
 SECTIONS
 {
+	/* GDT placée à l'adresse 0x800 comme requis par le sujet KFS-2 */
+	. = 0x800;
+	.gdt : {
+		*(.gdt)
+	}
 
 	/* On laisse 1MiB pour placer son kernel car la zone avant est utilise pour plein de chose au boot (BIOS, structures, buffers, zones réservées, etc.)*/
 	. = 1M;

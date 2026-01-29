@@ -35,7 +35,7 @@ DOCKER_IMAGE = kfs-env
 # QEMU
 #   Lance l’ISO avec KVM (Utilisation du CPU de la machine physique pas emulation via QEMU) (reconstruit si besoin via la dépendance $(ISO)).
 qemu: $(ISO)
-	qemu-system-i386 -enable-kvm -cdrom $(ISO)
+	qemu-system-i386 -cdrom $(ISO)
 
 # Targets
 all: $(KERNEL)
@@ -73,10 +73,27 @@ $(ISO): $(KERNEL)
 iso_inner:
 	grub-mkrescue -o $(ISO) isodir
 
+# Build complet via Docker (pour Linux ou systèmes avec cross-compiler natif)
+# Compile le kernel ET crée l'ISO dans le container
+docker-build:
+	docker build -t $(DOCKER_IMAGE) .
+	docker run --rm -v ./:/workspace -w /workspace $(DOCKER_IMAGE) make docker_compile
+
+docker_compile:
+	$(MAKE) clean
+	$(MAKE) all
+	$(MAKE) iso_inner
+
+# Build pour Mac ARM64 (M1/M2/M3) - utilise émulation x86_64
+# Plus lent mais fonctionne sur tous les Mac Apple Silicon
+mac-build:
+	docker build --platform linux/amd64 -t $(DOCKER_IMAGE) -f Dockerfile.mac .
+	docker run --platform linux/amd64 --rm -v ./:/workspace -w /workspace $(DOCKER_IMAGE) make docker_compile
+
 clean:
 	rm -f $(OBJECTS) $(KERNEL) $(ISO)
 
-.PHONY: all clean iso iso_inner qemu
+.PHONY: all clean iso iso_inner qemu qemu-kvm docker-build docker_compile
 
 
 # kfs.bin = boot.o + kernel.o (assemble par le linker)
