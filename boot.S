@@ -21,6 +21,8 @@
 	alignee sur 16 (force les adresses suivante a etre des multiples de 16)*/
 .section .bss
 .align 16
+.global stack_top
+.global stack_bottom
 stack_bottom:
 .skip 16384 /* 16 KiB */
 stack_top:

@@ -5,6 +5,10 @@
 #include "keyboard.h"
 #include "gdt.h"
 
+void printk(const char* format, ...);
+
+extern void* stack_top;
+
 /* --- Port mapping --- */
 static const uint16_t STATUS_KEYBOARD_PORT = 0x64; // Port status : lire l'état si le bit de status est a 1 -> il y'a une entree clavier a lire sur le port 0x60
 static const uint16_t DATA_KEYBOARD_PORT = 0x60; // Port data : Permet de lire la touche clavier (Presse/relache)
@@ -15,7 +19,7 @@ static const uint16_t CURSOR_DATA  = 0x3D5; // Port data : On ecrit la valeur qu
 static const size_t VGA_WIDTH = 80; // Largeur du terminal 80
 static const size_t VGA_HEIGHT = 25; // Hauteur du terminal 25
 static const size_t HISTORY_LINES = 100;
-uint16_t* vga_buffer = (uint16_t*) 0xB8000;
+uint16_t* vga_buffer = (uint16_t*) 0xB8000; // Adresse du debut de la memoire video
 
 /* --- State Management --- */
 typedef struct {
@@ -126,7 +130,7 @@ void terminal_initialize(void) {
         screens[i].input_start_row = 0;
         screens[i].input_start_col = 0;
         
-        /* une couleur pas screens */
+        /* une couleur par screens */
         if (i == 0) screens[i].color = vga_entry_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
         else if (i == 1) screens[i].color = vga_entry_color(VGA_COLOR_LIGHT_GREEN, VGA_COLOR_BLACK);
         else screens[i].color = vga_entry_color(VGA_COLOR_LIGHT_CYAN, VGA_COLOR_BLACK);
@@ -179,6 +183,20 @@ void terminal_scroll() {
     refresh_screen();
 }
 
+void print_stack(size_t max_lines) {
+    uint32_t *esp;
+    __asm__ volatile("mov %%esp, %0" : "=r"(esp));
+
+    printk("=== STACK DUMP (ESP: 0x%x) ===\n", (uint32_t)esp);
+    
+    size_t count = 0;
+    while (esp < (uint32_t*)&stack_top && count < max_lines) {
+        printk("[%x] : 0x%x\n", (uint32_t)esp, *esp);
+        esp++; // Avance de 4 octets (32 bits)
+        count++;
+    }
+    printk("==============================\n");
+}
 
 
 void set_input_boundary() {
@@ -186,13 +204,43 @@ void set_input_boundary() {
     input_start_col = terminal_column;
 }
 
+void getTerminalLine(uint16_t* history, char *str) {
+    int i = 0;
+
+    while (i <= terminal_column -1) {
+        str[i] = (history[(terminal_row - 1) * VGA_WIDTH + i] & 0xFF);
+        i++;
+    }
+    str[i] = '\0';
+}
+
+int ft_strcmp(const char *first, const char *second) {
+    int i = 0;
+
+    while (first[i] != '\0' || second[i] != '\0') {
+        if (first[i] != second[i]) {
+            return first[i] - second[i];
+        }
+        i++;
+    }
+    return 0;
+}
+
 void terminal_putchar(char c) {
     uint16_t* history = screens[current_screen].buffer;
     
     /* Si retour a la ligne on passe a la ligne suivante */
 	if (c == '\n') {
-		terminal_row++;
-		terminal_column = 0;
+        terminal_row++;
+        char str[80] = {0};
+        getTerminalLine(history, str);
+        terminal_column = 0;
+        if (ft_strcmp(str, "print") == 0) {
+            print_stack(10);
+        }
+        // if ((history[(terminal_row - 1) * VGA_WIDTH + (terminal_column - 1)] & 0xFF) == 'p') {
+        //     print_stack(10);
+        // }
     /* Si backspace */
 	} else if (c == '\b') {
         /* Impossible d'effacer si on est dans un zone read-only */
@@ -479,6 +527,7 @@ void keyboard_handler() {
     }
 }
 
+
 /* --- Main --- */
 void kernel_main(void) {
 	/* Init fonction */
@@ -486,7 +535,7 @@ void kernel_main(void) {
 	terminal_initialize();
 
 
-	printk("KFS-1 with Bonus 42\n");
+	printk("KFS-2\n");
 	printk("--------------------------------\n");
 	printk("Features: %s, %s, %s\n", "Scroll", "Colors", "Printf");
 	printk("Press F1/F2/F3 to switch screens.\n");

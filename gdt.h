@@ -22,3 +22,4 @@ struct __attribute__((packed)) gdtr
 };
 
 void init_gdt(void);
+void load_gdt(struct gdtr *gdtr);

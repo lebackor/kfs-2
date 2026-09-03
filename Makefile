@@ -35,7 +35,7 @@ DOCKER_IMAGE = kfs-env
 # QEMU
 #   Lance l’ISO avec KVM (Utilisation du CPU de la machine physique pas emulation via QEMU) (reconstruit si besoin via la dépendance $(ISO)).
 qemu: $(ISO)
-	qemu-system-i386 -enable-kvm -cdrom $(ISO)
+	qemu-system-i386 -enable-kvm -cdrom $(ISO) -monitor stdio
 
 # Targets
 all: $(KERNEL)

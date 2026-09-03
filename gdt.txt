@@ -42,3 +42,20 @@ Quand le code veut :
 
 Dans les OS recent il n'y a plus de segmentation de la memoire donc la GDT sert juste a empecher l'user d'executer du code kernel et c'est le paging qui empeche
 la lecture(DS)/ecriture(SS) de la memoire kernel par un utilisateur
+
+
+La GDT historiquement servait a segmenter la memoire. On delimiter la partie User, et Kernel
+
+un programme qui s'excuter avec le privilege user ne pouvait pas ecrire dans la partie kernel ni meme sauter a une adresse du kernel
+
+aujourd'hui la memoire est flat. Le kernel et les user partage la meme memoire (un programme user peut ecrire dans la partie kernel tant qu'il n'y a pas de pagination)
+
+la GDT ne sert plus qu'a empecher un programme user de sauter a une adresse kernel. Elle sert egalement a definir le mode de fonctionnement du CPU
+
+le processeur sait en premanance sont niveau de privilege actuelle donc en Ring 3 (user) il bloque certaine instruction comme hlt (eteindre le cpu)
+
+La GDT sert aussi a separer la nature du code et des donnees elle definit le type de chaque segment (code, data, stack) et en fonction certaine chose sont interdite (code eecutable mais interdit en ecriture)
+
+
+
+Pour configurer la GDT on doit definir la taille de chaque segment donc de 0 a 4Go pour tous car la memoire est aplatie
