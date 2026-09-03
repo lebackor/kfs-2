@@ -35,7 +35,7 @@ stack_top:
 .global load_gdt
 
 .type _load_gdt, @function
-/*Une fois la gdt creer on la charge et on dis ou CPU ou elle se trouve*/
+/*Une fois la gdt creer on la charge et on defini les regles d'acces pour chaque segments*/
 load_gdt:
     # 1er argument (pointeur vers gdtr) sur la stack : [esp+4]
     movl 4(%esp), %eax
@@ -43,21 +43,25 @@ load_gdt:
     # Charge GDTR
     lgdt (%eax)
 
-    # Recharge les segments data (kernel data selector = 0x10)
+    # ax c'est literralement eax mais quan don appelle ax on a 16 bits et eax on a 32bits
+	# Donc on prend la 2eme entree de ax pour remplir tout les segements car la regles est commune
+    # 0x10 = gdt[2] (Kernel Data) DS = data segment, SS = stack segment, CS = code segments, ES = extra segements
     movw $0x10, %ax
     movw %ax, %ds
     movw %ax, %es
     movw %ax, %fs
     movw %ax, %gs
+
+    # 0x18 = gdt[3] (Kernel Stack) ss (stack)
+    movw $0x18, %ax
     movw %ax, %ss
 
-    # Far jump pour recharger CS (kernel code selector = 0x08)
+    # Far jump pour recharger CS (pas d'autre moyen on peut pas ecrire a l'interieur) (kernel code selector = 0x08) 0x08 = GDT[1]
+	#flush sert est l'endroit de la prochaine adresse a executer donc un ret avec ljmp on lui dit de maintenant prendre la regle gdt[1] et ensuite saute a l'adresse flush
     ljmp $0x08, $.flush
 
 .flush:
     ret
-
-.size load_gdt, . - load_gdt
 
 /* Indique que _start est une fonction */
 .type _start, @function

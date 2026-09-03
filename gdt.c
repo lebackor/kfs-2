@@ -1,6 +1,8 @@
 #include "gdt.h"
 
-static struct gdt_entry gdt[7] = {0}; // 6 segments sujet + segment null
+// Safe zone pour la GDT a cette adresse rien ne se passe
+#define GDT_ADDRESS 0x00000800
+static struct gdt_entry *gdt = (struct gdt_entry *)GDT_ADDRESS;
 static struct gdtr gdtr = {0};
 
 /*
@@ -44,7 +46,7 @@ struct gdt_entry make_segment_desc(uint32_t base, uint32_t limit, uint8_t flag, 
 }
 
 void init_gdt() {
-    gdtr.gdt_address = (uint32_t) &gdt;
+    gdtr.gdt_address = GDT_ADDRESS;
     gdtr.gdt_limit = 55;
 
     gdt[0] = make_segment_desc(0x0000, 0x0000, 0x00, 0x00);

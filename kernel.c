@@ -205,7 +205,7 @@ void set_input_boundary() {
 }
 
 void getTerminalLine(uint16_t* history, char *str) {
-    int i = 0;
+    size_t i = 0;
 
     while (i <= terminal_column -1) {
         str[i] = (history[(terminal_row - 1) * VGA_WIDTH + i] & 0xFF);
@@ -238,9 +238,6 @@ void terminal_putchar(char c) {
         if (ft_strcmp(str, "print") == 0) {
             print_stack(10);
         }
-        // if ((history[(terminal_row - 1) * VGA_WIDTH + (terminal_column - 1)] & 0xFF) == 'p') {
-        //     print_stack(10);
-        // }
     /* Si backspace */
 	} else if (c == '\b') {
         /* Impossible d'effacer si on est dans un zone read-only */
@@ -443,80 +440,8 @@ void keyboard_handler() {
             if (scancode == 0x3D) { switch_screen(2); return; }
 
             /* Up: 0x48, Left: 0x4B, Right: 0x4D, Down: 0x50 */
-            if (scancode == 0x4B) { // Left
-                /* Si on est a la limite gauche de la ou on peut ecrire en terme de colonne et de ligne*/
-                if (terminal_row == input_start_row && terminal_column <= input_start_col) return;
-                /* Si on est pas sur la premiere colonne on peut revenir en arriere */
-                if (terminal_column > 0) terminal_column--;
-                refresh_screen();
-                return;
-            }
-            if (scancode == 0x4D) { // Right
-                /* On n'autorise pas le deplacement a droite si c'est un vide (zone non remplie) */
-                uint16_t* history = screens[current_screen].buffer;
-                uint16_t entry = history[terminal_row * VGA_WIDTH + terminal_column];
-                /* Si le curseur est sur un espace alors on ne fait rien */
-                if ((entry & 0xFF) == 0) return;
-                
-                /* Si le curseur est en dessous de 79 alors on accepte le deplacement vers la droite */
-                if (terminal_column < VGA_WIDTH - 1) terminal_column++;
-                /* Sinon on passe a la ligne du dessous */
-                else {
-                    terminal_row++;
-                    terminal_column = 0;
-                }
-                refresh_screen();
-                return;
-            }
-            if (scancode == 0x48) { // Up
-                /* Si la colonne d'au dessus contient un vide alors on n'autorise pas le deplacement vers le bas */
-                uint16_t* history = screens[current_screen].buffer;
-                uint16_t entry = history[(terminal_row - 1) * VGA_WIDTH + terminal_column];
-                if ((entry & 0xFF) == 0 && terminal_row >= input_start_row) return; /* Next line is empty */
-
-                /* Si le curseur est dans une zone read_only on ne remonte pas */
-                if (terminal_row <= input_start_row) return;
-                /* Si on est pas tout en haut alors on remonte */
-                if (terminal_row > 0) terminal_row--;
-                
-                /* Remonte l'ecran en actualisant terminal_view_row avec terminal_row */
-                if (terminal_row < terminal_view_row) terminal_view_row = terminal_row;
-
-                refresh_screen();
-                return;
-            }
-            if (scancode == 0x50) { // Down
-                /* Si la colonne d'en dessous contient un vide alors on n'autorise pas le deplacement vers le bas */
-                uint16_t* history = screens[current_screen].buffer;
-                uint16_t entry = history[(terminal_row + 1) * VGA_WIDTH + terminal_column];
-                if ((entry & 0xFF) == 0 && terminal_row >= input_start_row) return; /* Next line is empty */
-
-                /* Si on est pas au debut de l'historique */
-                if (terminal_row < HISTORY_LINES - 1) terminal_row++;
-                
-                /* Auto-scroll down */
-                if (terminal_row >= terminal_view_row + VGA_HEIGHT) terminal_view_row++;
-
-                refresh_screen();
-                return;
-            }
-            if (scancode == 0x49) { // Page Up
-                /* Deplace uniquement la ligne de debut d'affichage*/
-                if (terminal_view_row > 0) {
-                    terminal_view_row--;
-                    refresh_screen();
-                }
-                return;
-            }
-            if (scancode == 0x51) { // Page Down
-                /* Don't scroll past the logical bottom of the filled buffer? 
-                   Actually, allow scrolling down to where cursor is, basically.
-                   Limit: terminal_view_row + VGA_HEIGHT < HISTORY_LINES */
-                if (terminal_view_row + VGA_HEIGHT < HISTORY_LINES) {
-                     terminal_view_row++;
-                     refresh_screen();
-                }
-                return;
+            if (scancode == 0x4B || scancode == 0x4D || scancode == 0x48 || scancode == 0x50 || scancode == 0x49 || scancode == 0x51) {
+                return; // Ignore arrow keys and page up/page down
             }
 
             /* Caractere normnal */
@@ -539,7 +464,7 @@ void kernel_main(void) {
 	printk("--------------------------------\n");
 	printk("Features: %s, %s, %s\n", "Scroll", "Colors", "Printf");
 	printk("Press F1/F2/F3 to switch screens.\n");
-	printk("Arrow Keys to move, Backspace to delete.\n");
+	printk("Backspace to delete.\n");
 	printk("Type something:\n");
     
     /* Permet de delimiter la zone qui est en read_only */
